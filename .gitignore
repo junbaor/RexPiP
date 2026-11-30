@@ -1,0 +1,30 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Build artifacts & local caches
+server/.build/
+ios/.build/
+ios/RexPiP.xcodeproj/
+DerivedData/
+*.xcarchive
+*.ipa
+*.dSYM
+*.dSYM.zip
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Local secrets & machine-specific config
+.env
+.env.local
+.env.*.local
+ios/Local.xcconfig
+*.mobileprovision
+*.p12
+*.cer
