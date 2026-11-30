@@ -2,6 +2,12 @@
 
 All notable changes to RexPiP are documented in this file.
 
+## [0.3.1] - 2026-12-01
+
+### Improved
+- **Instant terminal switching (`<80ms`)**: Switching between "自动追踪焦点" and any pinned Rex terminal now immediately captures and renders the new target frame into `/api/preview.png`, matching the instant responsiveness of appearance settings.
+- **0ms optimistic checkmark selection**: Tapping a terminal source immediately updates the selected checkmark in the iOS list before the network round-trip completes.
+
 ## [0.3.0] - 2026-12-01
 
 ### Added

@@ -213,14 +213,14 @@
         const isAuto = data.mode === 'auto';
         const autoRow = document.createElement('div');
         autoRow.className = 'row clickable';
-        autoRow.onclick = () => postCfg({ mode: 'auto' }, false);
+        autoRow.onclick = () => postCfg({ mode: 'auto' }, true);
         autoRow.innerHTML = `<div><div class="title">自动追踪焦点</div><div class="sub">${isAuto && data.active_target ? '当前：' + (data.active_target.title || data.active_target.label) : '始终同步 Rex 中当前聚焦的终端'}</div></div><span class="check">${isAuto ? '✓' : ''}</span>`;
         list.appendChild(autoRow);
         (data.sessions || []).forEach(s => (s.windows || []).forEach(w => (w.blocks || []).forEach(b => {
           const sel = !isAuto && data.pinned_block_id === b.block_id;
           const row = document.createElement('div');
           row.className = 'row clickable';
-          row.onclick = () => postCfg({ mode: 'pin', block_id: b.block_id }, false);
+          row.onclick = () => postCfg({ mode: 'pin', block_id: b.block_id }, true);
           row.innerHTML = `<div><div class="title">${b.title || b.label}</div><div class="sub">${s.label} · ${b.columns || 80} 列</div></div><span class="check">${sel ? '✓' : ''}</span>`;
           list.appendChild(row);
         })));

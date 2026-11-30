@@ -134,6 +134,7 @@ class RexPiPState:
         self._last_pushed_sig: str = ""
         self._cached_html: str = ""
         self._cached_block_id: Optional[str] = None
+        self._auto_candidate: Optional[Dict[str, Any]] = None
         self._metadata_cache: Dict[str, Tuple[float, str, str, int]] = {}
 
     def current_dimensions(self) -> Tuple[int, int]:
@@ -496,6 +497,7 @@ class RexPiPState:
                 target = self._resolve_target(sessions, auto_candidate)
                 with self.lock:
                     self.sessions = sessions
+                    self._auto_candidate = auto_candidate
                     self.active_target = target
                     self.last_error = None
                     cfg_sig = (
@@ -642,6 +644,8 @@ class RexPiPState:
 
             self.render_seq += 1
             self._last_pushed_sig = ""
+            sessions_snap = list(self.sessions)
+            auto_snap = self._auto_candidate
             cached_target = self.active_target
             cached_html = self._cached_html
             seq = self.render_seq
@@ -650,11 +654,38 @@ class RexPiPState:
         if need_restart_encoder:
             self._spawn_encoder_pipeline()
 
-        # Re-render instantaneously (<3ms) from cached terminal HTML & update preview.png
-        if (need_immediate_render or target_changed) and cached_target and cached_html and not target_changed:
-            self._render_now(cached_html, cached_target, save_preview=True)
-            # Tiny wait (up to 40ms) for atomic PNG replacement on disk
-            time.sleep(0.03)
+        def _render_and_wait_preview(raw_html: str, target_obj: Dict[str, Any]) -> None:
+            prev_mtime = self.preview_png.stat().st_mtime_ns if self.preview_png.exists() else 0
+            self._render_now(raw_html, target_obj, save_preview=True)
+            deadline = time.time() + 0.08
+            while time.time() < deadline:
+                try:
+                    if self.preview_png.exists() and self.preview_png.stat().st_mtime_ns != prev_mtime:
+                        break
+                except OSError:
+                    pass
+                time.sleep(0.005)
+
+        if target_changed:
+            new_target = self._resolve_target(sessions_snap, auto_snap)
+            if new_target:
+                bid = new_target["block_id"]
+                title, status, cols = self._fetch_block_meta(bid)
+                new_target["title"] = title
+                new_target["status"] = status
+                new_target["columns"] = cols
+                rc, new_html = run_rex(
+                    ["capture", "-b", bid, "--format=html", "--trim", "--unwrap"], timeout=1.5
+                )
+                if rc != 0:
+                    new_html = f'<div style="color:#F87171;">Capture failed: {html.escape(new_html.strip())}</div>'
+                with self.lock:
+                    self.active_target = new_target
+                    self._cached_html = new_html
+                    self._cached_block_id = bid
+                _render_and_wait_preview(new_html, new_target)
+        elif need_immediate_render and cached_target and cached_html:
+            _render_and_wait_preview(cached_html, cached_target)
 
         self._wake_event.set()
         with self.lock:

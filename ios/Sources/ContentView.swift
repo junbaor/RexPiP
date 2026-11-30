@@ -42,6 +42,11 @@ struct ContentView: View {
     @State private var fontDebounceTask: Task<Void, Never>?
     @State private var lastStreamGeneration: Int = 1
 
+    // Optimistic target selection state for 0ms checkmark response
+    @State private var selectedMode: String = "auto"
+    @State private var selectedPinnedBlockId: String?
+    @State private var selectionEpoch: Int = 0
+
     // Display settings state
     @State private var aspectRatio: RexAspectRatio = .wide16x9
     @State private var autoFitWidth: Bool = false
@@ -238,12 +243,15 @@ struct ContentView: View {
 
     private var terminalSelectionSection: some View {
         Section {
-            let isAuto = (serverState?.mode ?? "auto") == "auto"
+            let isAuto = selectedMode == "auto"
 
             // Row 1: Always Auto-Track Focus
             Button {
                 UISelectionFeedbackGenerator().selectionChanged()
-                pushConfig(mode: "auto", triggerInstantPreview: false)
+                selectionEpoch += 1
+                selectedMode = "auto"
+                selectedPinnedBlockId = nil
+                pushConfig(mode: "auto", triggerInstantPreview: true)
             } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "scope")
@@ -293,10 +301,13 @@ struct ContentView: View {
                 }
             } else {
                 ForEach(blocks) { block in
-                    let isPinned = !isAuto && serverState?.pinnedBlockId == block.blockId
+                    let isPinned = !isAuto && selectedPinnedBlockId == block.blockId
                     Button {
                         UISelectionFeedbackGenerator().selectionChanged()
-                        pushConfig(mode: "pin", blockId: block.blockId, triggerInstantPreview: false)
+                        selectionEpoch += 1
+                        selectedMode = "pin"
+                        selectedPinnedBlockId = block.blockId
+                        pushConfig(mode: "pin", blockId: block.blockId, triggerInstantPreview: true)
                     } label: {
                         HStack(spacing: 12) {
                             Image(systemName: "terminal")
@@ -644,6 +655,7 @@ struct ContentView: View {
 
     private func refreshState() async {
         guard let baseURL = RexAPIClient.normalizedBaseURL(serverURLText) else { return }
+        let capturedEpoch = await MainActor.run { self.selectionEpoch }
         do {
             let st = try await api.fetchState(baseURL: baseURL)
             await MainActor.run {
@@ -651,6 +663,10 @@ struct ContentView: View {
                 self.lastStreamGeneration = st.streamGeneration
                 self.serverState = st
                 self.apiError = nil
+                if capturedEpoch == self.selectionEpoch {
+                    self.selectedMode = st.mode
+                    self.selectedPinnedBlockId = st.pinnedBlockId
+                }
 
                 if let ar = RexAspectRatio(rawValue: st.aspectRatio) {
                     self.aspectRatio = ar
