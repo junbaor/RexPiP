@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>RexPiP</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f2f2f7;
+      --card: #ffffff;
+      --sep: rgba(60,60,67,0.16);
+      --text: #000000;
+      --muted: #6e6e73;
+      --tint: #007aff;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #000000;
+        --card: #1c1c1e;
+        --sep: rgba(84,84,88,0.45);
+        --text: #ffffff;
+        --muted: #8e8e93;
+        --tint: #0a84ff;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 16px; padding-bottom: 44px;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+    }
+    .wrap { max-width: 680px; margin: 0 auto; }
+    .sticky-stage {
+      position: sticky; top: 0; z-index: 10;
+      padding-top: 4px; padding-bottom: 12px; background: var(--bg);
+    }
+    .video-box {
+      position: relative; width: 100%; aspect-ratio: 16/9; background: #000;
+      border-radius: 14px; overflow: hidden; border: 0.5px solid var(--sep);
+    }
+    video, #previewImg {
+      position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block;
+    }
+    #previewImg { opacity: 0; pointer-events: none; transition: opacity 0.16s ease; }
+    #previewImg.show { opacity: 1; }
+    .actions { display: flex; gap: 10px; margin-top: 12px; }
+    button {
+      appearance: none; border: none; border-radius: 12px;
+      padding: 12px 16px; font-size: 16px; font-weight: 600; cursor: pointer;
+    }
+    button.primary { flex: 1; background: var(--tint); color: #fff; }
+    button.secondary { background: var(--card); color: var(--tint); }
+    .section-title { font-size: 13px; color: var(--muted); margin: 18px 0 6px 14px; }
+    .group { background: var(--card); border-radius: 12px; overflow: hidden; }
+    .row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 16px; min-height: 44px; border-bottom: 0.5px solid var(--sep);
+    }
+    .row:last-child { border-bottom: none; }
+    .row.clickable { cursor: pointer; }
+    .title { font-size: 16px; }
+    .sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .check { color: var(--tint); font-weight: 700; font-size: 16px; }
+    select, input[type=range], input[type=checkbox] { accent-color: var(--tint); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="sticky-stage">
+      <div id="videoBox" class="video-box">
+        <video id="v" playsinline webkit-playsinline autoplay muted controls src="/hls/stream.m3u8"></video>
+        <img id="previewImg" alt="" />
+      </div>
+      <div class="actions">
+        <button id="pipBtn" class="primary">开启画中画</button>
+        <button id="liveBtn" class="secondary">重连</button>
+      </div>
+    </div>
+
+    <div class="section-title">监控终端</div>
+    <div id="paneList" class="group"></div>
+
+    <div class="section-title">画面外观</div>
+    <div class="group">
+      <div class="row">
+        <div>画布主题</div>
+        <select id="thSel">
+          <option value="midnight">午夜蓝</option>
+          <option value="oled">纯黑 OLED</option>
+          <option value="graphite">石墨灰</option>
+          <option value="nord">北欧雾</option>
+          <option value="espresso">暖琥珀</option>
+          <option value="paper">暖白纸</option>
+        </select>
+      </div>
+      <div class="row">
+        <div>自动适配列宽</div>
+        <input id="autoFitChk" type="checkbox" />
+      </div>
+      <div class="row">
+        <div>字号 <span id="fsVal" style="color:var(--muted)">18 pt</span></div>
+        <input id="fsRange" type="range" min="11" max="28" step="1" value="18" />
+      </div>
+      <div class="row">
+        <div>等宽字体</div>
+        <select id="ffSel">
+          <option value="sf_mono">SF Mono</option>
+          <option value="google_sans_code">Google Sans Code</option>
+          <option value="menlo">Menlo</option>
+          <option value="monaco">Monaco</option>
+          <option value="pt_mono">PT Mono</option>
+        </select>
+      </div>
+      <div class="row">
+        <div>行距</div>
+        <select id="lsSel"><option value="compact">紧凑</option><option value="normal">标准</option><option value="relaxed">宽松</option></select>
+      </div>
+      <div class="row">
+        <div>内容对齐</div>
+        <select id="alSel"><option value="left">靠左</option><option value="center">居中</option></select>
+      </div>
+      <div class="row">
+        <div>画面比例</div>
+        <select id="arSel"><option value="16:9">16:9 宽屏</option><option value="3:2">3:2 均衡</option><option value="4:3">4:3 高屏</option></select>
+      </div>
+      <div class="row">
+        <div>圆角避让</div>
+        <select id="ciSel"><option value="none">关闭</option><option value="tight">微调</option><option value="normal">标准</option><option value="wide">宽松</option></select>
+      </div>
+      <div class="row">
+        <div>显示顶部状态栏</div>
+        <input id="hdrChk" type="checkbox" checked />
+      </div>
+      <div class="row">
+        <div>显示实时时钟</div>
+        <input id="clkChk" type="checkbox" checked />
+      </div>
+      <div class="row">
+        <div>顶部状态微光条</div>
+        <input id="glowChk" type="checkbox" />
+      </div>
+    </div>
+  </div>
+  <script>
+    const v = document.getElementById('v');
+    const previewImg = document.getElementById('previewImg');
+    const videoBox = document.getElementById('videoBox');
+    let previewTimer = null;
+    let lastGen = 1;
+
+    document.getElementById('pipBtn').onclick = async () => {
+      try {
+        await v.play();
+        if (v.webkitSetPresentationMode) v.webkitSetPresentationMode('picture-in-picture');
+        else if (document.pictureInPictureEnabled) await v.requestPictureInPicture();
+      } catch (e) { alert('开启画中画失败: ' + e.message); }
+    };
+    document.getElementById('liveBtn').onclick = () => {
+      v.src = '/hls/stream.m3u8?t=' + Date.now();
+      v.play().catch(() => {});
+    };
+    async function postCfg(body, instant = true) {
+      const res = await fetch('/api/target', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body) });
+      const reply = await res.json();
+      if (instant && reply.render_seq) {
+        previewImg.src = '/api/preview.png?seq=' + reply.render_seq;
+        previewImg.classList.add('show');
+        clearTimeout(previewTimer);
+        previewTimer = setTimeout(() => previewImg.classList.remove('show'), 1600);
+      }
+      if (reply.stream_generation && reply.stream_generation !== lastGen) {
+        lastGen = reply.stream_generation;
+        setTimeout(() => { v.src = '/hls/stream.m3u8?t=' + Date.now(); v.play().catch(() => {}); }, 900);
+      }
+      refresh();
+    }
+    const fsRange = document.getElementById('fsRange');
+    fsRange.oninput = () => document.getElementById('fsVal').textContent = fsRange.value + ' pt';
+    fsRange.onchange = () => postCfg({ font_size: Number(fsRange.value) });
+    document.getElementById('thSel').onchange = e => postCfg({ theme: e.target.value });
+    document.getElementById('autoFitChk').onchange = e => postCfg({ auto_fit_width: e.target.checked });
+    document.getElementById('ffSel').onchange = e => postCfg({ font_family: e.target.value });
+    document.getElementById('lsSel').onchange = e => postCfg({ line_spacing: e.target.value });
+    document.getElementById('alSel').onchange = e => postCfg({ alignment: e.target.value });
+    document.getElementById('arSel').onchange = e => postCfg({ aspect_ratio: e.target.value });
+    document.getElementById('ciSel').onchange = e => postCfg({ corner_inset: e.target.value });
+    document.getElementById('hdrChk').onchange = e => postCfg({ show_header: e.target.checked });
+    document.getElementById('clkChk').onchange = e => postCfg({ show_clock: e.target.checked });
+    document.getElementById('glowChk').onchange = e => postCfg({ status_edge_glow: e.target.checked });
+
+    async function refresh() {
+      try {
+        const data = await (await fetch('/api/state')).json();
+        lastGen = data.stream_generation || 1;
+        videoBox.style.aspectRatio = (data.aspect_ratio || '16:9').replace(':', '/');
+        fsRange.value = data.font_size || 18;
+        fsRange.disabled = !!data.auto_fit_width;
+        document.getElementById('fsVal').textContent = (data.effective_font_size || data.font_size || 18) + ' pt';
+        document.getElementById('thSel').value = data.theme || 'midnight';
+        document.getElementById('autoFitChk').checked = !!data.auto_fit_width;
+        document.getElementById('ffSel').value = data.font_family || 'sf_mono';
+        document.getElementById('lsSel').value = data.line_spacing || 'normal';
+        document.getElementById('alSel').value = data.alignment || 'left';
+        document.getElementById('arSel').value = data.aspect_ratio || '16:9';
+        document.getElementById('ciSel').value = data.corner_inset || 'normal';
+        document.getElementById('hdrChk').checked = data.show_header !== false;
+        document.getElementById('clkChk').checked = data.show_clock !== false;
+        document.getElementById('glowChk').checked = !!data.status_edge_glow;
+
+        const list = document.getElementById('paneList');
+        list.innerHTML = '';
+        const isAuto = data.mode === 'auto';
+        const autoRow = document.createElement('div');
+        autoRow.className = 'row clickable';
+        autoRow.onclick = () => postCfg({ mode: 'auto' }, false);
+        autoRow.innerHTML = `<div><div class="title">自动追踪焦点</div><div class="sub">${isAuto && data.active_target ? '当前：' + (data.active_target.title || data.active_target.label) : '始终同步 Rex 中当前聚焦的终端'}</div></div><span class="check">${isAuto ? '✓' : ''}</span>`;
+        list.appendChild(autoRow);
+        (data.sessions || []).forEach(s => (s.windows || []).forEach(w => (w.blocks || []).forEach(b => {
+          const sel = !isAuto && data.pinned_block_id === b.block_id;
+          const row = document.createElement('div');
+          row.className = 'row clickable';
+          row.onclick = () => postCfg({ mode: 'pin', block_id: b.block_id }, false);
+          row.innerHTML = `<div><div class="title">${b.title || b.label}</div><div class="sub">${s.label} · ${b.columns || 80} 列</div></div><span class="check">${sel ? '✓' : ''}</span>`;
+          list.appendChild(row);
+        })));
+      } catch {}
+    }
+    refresh();
+    setInterval(refresh, 3000);
+  </script>
+</body>
+</html>
